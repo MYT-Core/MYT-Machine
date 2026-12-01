@@ -1,9 +1,8 @@
 # Phase 4F v1 candidate protocol
 
-PUBLIC REVIEW CANDIDATE v0.6.0-rc2 (Python 0.6.0rc2).
-CRYPTO BACKEND EXTERNALLY QUALIFIED = NO.
-INDEPENDENT EXTERNAL CRYPTOGRAPHIC REVIEW = PENDING.
-Public testing and review only; not production or deployment approval.
+STABLE v0.6.0 (Python 0.6.0).
+No independent third-party cryptographic audit has been performed.
+The BBS backend is not externally qualified. Operators deploy at their own risk.
 
 ## Meaning
 

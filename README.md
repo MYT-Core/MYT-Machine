@@ -1,12 +1,13 @@
 # MYT Machine Settlement, Identity, Address Binding, and Billing SDK/CLI
 
-> v0.6.0-rc2 is a public review candidate for integration testing and external review.
-> INDEPENDENT EXTERNAL CRYPTOGRAPHIC REVIEW: PENDING.
-> CRYPTO BACKEND EXTERNALLY QUALIFIED: NO.
+> v0.6.0 is the first stable release of Phase 4A–4F.
+> Security review: internal review of the full stack in November 2026, all
+> findings fixed in v0.6.0. No independent third-party cryptographic audit has been performed.
+> Phase 4F uses the pinned Digital Bazaar BBS 3.1.0 library through the companion;
+> use Phase 4F at your own risk.
 > Phase 4F requires the explicitly optional Node companion; existing 4A-4E do not.
-> See [candidate protocol](docs/phase4f-protocol-v1.md),
-> [runtime boundary](docs/phase4f-runtime-architecture.md), and
-> [external review scope](docs/phase4f-official-candidate-review-scope.md).
+> See [protocol](docs/phase4f-protocol-v1.md) and
+> [runtime boundary](docs/phase4f-runtime-architecture.md).
 
 
 [![CI](https://github.com/MYT-Core/MYT-Machine/actions/workflows/ci.yml/badge.svg)](https://github.com/MYT-Core/MYT-Machine/actions/workflows/ci.yml)
@@ -32,7 +33,7 @@
   underlying settlement observations are not disclosed. Subject Machine ID and
   evaluator remain public; metadata is linkable, so this is not full anonymity.
 
-Version `0.6.0rc2` uses the existing MYT Core wallet RPC schemas. Phase 4F
+Version `0.6.0` uses the existing MYT Core wallet RPC schemas. Phase 4F
 deployments need new TLS configuration and a database upgrade.
 
 ### v0.5.1 hardening
@@ -54,7 +55,7 @@ Uniqueness remains enforced inside the existing SQLite transaction. Private,
 service-owned directories and trusted local invoice databases remain required.
 
 The Wallet RPC User-Agent uses the same runtime version source as package
-metadata (`myt-machine/0.6.0rc2` in this RC). These hardening guarantees are
+metadata (`myt-machine/0.6.0` in this release). These hardening guarantees are
 retained. Phase 4F adds no spending paths or Python runtime dependencies;
 its optional Node companion is installed and started separately.
 
@@ -76,17 +77,17 @@ default and atomic transaction-reuse protection. Imported request artifacts
 cannot supply a payment state. See the invoice documentation for expiry, reorg,
 local-database trust and service-authorization limitations.
 
-## Public review candidate installation
+## Release installation
 
-For the RC2 build, verify `SHA256SUMS.txt` and install
-`myt_machine_settlement-0.6.0rc2-py3-none-any.whl` in an isolated environment.
-The separate `myt-core-bbs-companion-0.6.0-rc2.tgz` contains the optional Phase 4F
+Verify the release (see below) and install
+`myt_machine_settlement-0.6.0-py3-none-any.whl` in an isolated environment.
+The separate `myt-core-bbs-companion-0.6.0.tgz` contains the optional Phase 4F
 companion and exact dependency lock. Follow its README for protected local
 setup. Phase 4A–4E use the Python package alone.
 
-For external review, use the fixed tag and exact commit recorded in its release
+Reviewers should use the fixed tag and exact commit recorded in the release
 notes. The [original review scope](docs/phase4f-official-candidate-review-scope.md)
-records the RC1 baseline.
+records the RC1 baseline and remains open to anyone who wants to review Phase 4F.
 
 ## Verifying releases
 
@@ -107,7 +108,7 @@ gpg --import MYT_RELEASE_PUBKEY.asc
 gpg --fingerprint 23A9FA9FA90F29016A3C9A40E3DDA543E9DE9A03
 gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
 sha256sum -c SHA256SUMS.txt
-git verify-tag v0.6.0-rc2
+git verify-tag v0.6.0
 ```
 
 `MYT_RELEASE_PUBKEY.asc` is in the repository root and attached to every
