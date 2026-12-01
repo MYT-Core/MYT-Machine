@@ -88,6 +88,32 @@ For external review, use the fixed tag and exact commit recorded in its release
 notes. The [original review scope](docs/phase4f-official-candidate-review-scope.md)
 records the RC1 baseline.
 
+## Verifying releases
+
+`SHA256SUMS.txt` is signed with the MYT release key. The release tag is signed
+with the same key.
+
+```text
+MYT release key fingerprint
+23A9 FA9F A90F 2901 6A3C  9A40 E3DD A543 E9DE 9A03
+```
+
+The fingerprint is also published on [myt-coin.com](https://myt-coin.com) and
+in the first post of the [BitcoinTalk ANN thread](https://bitcointalk.org/index.php?topic=5577468.0).
+Compare it in at least two of these places before trusting the key.
+
+```bash
+gpg --import MYT_RELEASE_PUBKEY.asc
+gpg --fingerprint 23A9FA9FA90F29016A3C9A40E3DDA543E9DE9A03
+gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt
+git verify-tag v0.6.0-rc2
+```
+
+`MYT_RELEASE_PUBKEY.asc` is in the repository root and attached to every
+release. Only continue if `gpg --verify` reports a good signature from the
+fingerprint above and every checksum reports `OK`.
+
 ## Requirements
 
 - Python 3.10 or newer
