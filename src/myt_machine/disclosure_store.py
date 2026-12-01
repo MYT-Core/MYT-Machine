@@ -53,6 +53,7 @@ class DisclosureStore:
     def __init__(self, path, *, capacity=10000):
         self.path = Path(path).absolute()
         self.capacity = bounded_int(capacity, "disclosure capacity", 1, 100000)
+        self._checked = {}
         if str(path) in ("", "-", ":memory:"):
             raise ConfigurationError("Disclosure requires a private durable database")
         try:
@@ -155,6 +156,11 @@ class DisclosureStore:
         if len(clock) != 1 or clock[0][0] != 1:
             raise DisclosureStorageError("Corrupt disclosure clock")
         bounded_int(clock[0][1], "clock floor", 0, MAX_TIMESTAMP)
+        # Every stored artifact is parsed and signature-checked once per content
+        # digest and process. Later transactions recompute the SHA-256 of every
+        # row, so any change to stored content still fails closed here, but
+        # unchanged rows no longer repeat Ed25519 verification each time.
+        checked = {}
         for table, kind in (
             ("requests", REQUEST),
             ("issuers", AUTH),
@@ -165,28 +171,49 @@ class DisclosureStore:
                 raise DisclosureStorageError("Disclosure capacity exceeded")
             for row in db.execute(_ROWS[table]):
                 try:
-                    value = parse_disclosure(row[1]).as_dict()
-                    identifier = value["challenge"] if kind == REQUEST else value["id"]
-                    if (
-                        value["type"] != kind
-                        or row[0] != identifier
-                        or row[2] != digest(row[1])
-                    ):
+                    checksum = digest(row[1])
+                    if row[2] != checksum:
                         raise InputError("Corrupt disclosure row")
-                    if kind != REQUEST:
-                        verify_statement(value, value["evaluator"]["machine_id"])
+                    facts = None if legacy else self._checked.get((table, checksum))
+                    if facts is None:
+                        facts = self._row_facts(kind, row[1])
+                    if row[0] != facts["identifier"]:
+                        raise InputError("Corrupt disclosure row")
                     if kind == REQUEST and (
                         type(row[3]) is not int or row[3] not in (0, 1)
                     ):
                         raise InputError("Corrupt request use state")
-                    if kind == REQUEST and not legacy and row[4] != value["expires_at"]:
+                    if kind == REQUEST and not legacy and row[4] != facts["expires_at"]:
                         raise InputError("Corrupt request expiry")
                     if kind == AUTH:
                         bounded_int(row[3], "issuer status time", 0, MAX_TIMESTAMP)
+                    checked[(table, checksum)] = facts
                 except (InputError, KeyError, IndexError, TypeError):
                     raise DisclosureStorageError(
                         "Corrupt stored disclosure state"
                     ) from None
+        if not legacy:
+            # Keep only digests present in this snapshot so pruned rows do not
+            # accumulate in long-running verifier processes.
+            self._checked = checked
+
+    @staticmethod
+    def _row_facts(kind, raw):
+        value = parse_disclosure(raw).as_dict()
+        if value["type"] != kind:
+            raise InputError("Corrupt disclosure row")
+        if kind != REQUEST:
+            verify_statement(value, value["evaluator"]["machine_id"])
+        facts = {
+            "identifier": value["challenge"] if kind == REQUEST else value["id"]
+        }
+        if kind == REQUEST:
+            facts["expires_at"] = value["expires_at"]
+        elif kind == REVOKE:
+            facts["bbs_key_id"] = value["statement"]["bbs_key_id"]
+            facts["network"] = value["statement"]["network"]
+            facts["evaluator"] = value["evaluator"]["machine_id"]
+        return facts
 
     @staticmethod
     def _clock(db):
@@ -280,8 +307,7 @@ class DisclosureStore:
                     "UPDATE issuers SET checked_at=? WHERE id=?", (now, auth["id"])
                 )
 
-    @staticmethod
-    def _issuer(db, auth, expected_evaluator, now, freshness):
+    def _issuer(self, db, auth, expected_evaluator, now, freshness):
         verify_statement(auth, expected_evaluator)
         active(auth["statement"]["not_before"], auth["statement"]["expires_at"], now)
         row = db.execute(
@@ -293,15 +319,16 @@ class DisclosureStore:
             or not 0 <= now - row[1] <= freshness
         ):
             raise InputError("Missing or stale local issuer status")
-        for (raw,) in db.execute("SELECT artifact FROM revocations"):
-            rev = parse_disclosure(raw).as_dict()
-            s = rev["statement"]
+        for raw, checksum in db.execute("SELECT artifact,digest FROM revocations"):
+            facts = self._checked.get(("revocations", checksum))
+            if facts is None or digest(raw) != checksum:
+                facts = self._row_facts(REVOKE, raw)
             if (
-                s["bbs_key_id"] == auth["statement"]["bbs_key_id"]
-                and s["network"] == auth["statement"]["network"]
-                and rev["evaluator"]["machine_id"] == expected_evaluator
+                facts["bbs_key_id"] == auth["statement"]["bbs_key_id"]
+                and facts["network"] == auth["statement"]["network"]
+                and facts["evaluator"] == expected_evaluator
             ):
-                verify_statement(rev, expected_evaluator)
+                verify_statement(parse_disclosure(raw).as_dict(), expected_evaluator)
                 raise InputError("BBS issuer key revoked locally")
 
     def check_issuer(self, auth, expected_evaluator, *, freshness=300):

@@ -1,7 +1,7 @@
 # Phase 4F runtime decision
 
-Public review candidate v0.6.0-rc2. Independent cryptographic review is pending.
-External cryptographic review: PENDING. Backend externally qualified: NO.
+Stable v0.6.0. No independent third-party cryptographic audit has been performed.
+Backend externally qualified: NO.
 Baseline: 73beb99102f56671d6b2d85c9368bfa788249dc2.
 
 ## Decision before implementation

@@ -144,7 +144,7 @@ Ed25519 or the Machine-ID/framing implementation from the contributor prototype.
 The follow-up confirms byte-for-byte frame and deterministic signature
 interoperability with the unchanged official v0.5.1 SDK.
 
-This composition is still subject to external cryptographic review. Application
+This composition has not been independently audited (see the README). Application
 hashing/framing is not evidence that the BBS backend has been audited.
 
 ## Activation and one-use lifecycle invariant
