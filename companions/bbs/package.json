@@ -12,10 +12,10 @@
   "dependencies": {
     "@digitalbazaar/bbs-signatures": "3.1.0",
     "@noble/curves": "2.4.0",
-    "@noble/hashes": "2.4.0"
+    "@noble/hashes": "2.5.1"
   },
   "overrides": {
     "@noble/curves": "2.4.0",
-    "@noble/hashes": "2.4.0"
+    "@noble/hashes": "2.5.1"
   }
 }
